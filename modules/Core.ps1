@@ -1,5 +1,5 @@
 # ============================================================================
-#  Core.ps1  -  Sibervatan ortak altyapisi
+#  Core.ps1  -  IsThereAnyone ortak altyapisi
 #  Bulgu (finding) modeli, onem puanlama, imza ve konum guven yardimcilari.
 #  Her modul buradaki fonksiyonlari kullanir; tek kaynak = tutarli puanlama.
 # ============================================================================
@@ -118,8 +118,8 @@ function Test-IsAdmin {
 # aktifken olur). GetLastInputInfo son girdi anini verir; simdiki tick ile farki
 # bosta gecen suredir. Tur bir kez derlenir (tekrar dot-source'ta yeniden derlenmez).
 function Get-IdleSeconds {
-    if (-not ([System.Management.Automation.PSTypeName]'Sibervatan.NativeIdle').Type) {
-        Add-Type -Namespace Sibervatan -Name NativeIdle -MemberDefinition @'
+    if (-not ([System.Management.Automation.PSTypeName]'IsThereAnyone.NativeIdle').Type) {
+        Add-Type -Namespace IsThereAnyone -Name NativeIdle -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
 [StructLayout(LayoutKind.Sequential)] public struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
 public static double GetIdle() {
@@ -131,7 +131,7 @@ public static double GetIdle() {
 }
 '@ -ErrorAction SilentlyContinue
     }
-    try { return [double][Sibervatan.NativeIdle]::GetIdle() } catch { return 0.0 }
+    try { return [double][IsThereAnyone.NativeIdle]::GetIdle() } catch { return 0.0 }
 }
 
 # --- Guven seviyesi (uc durumlu) ------------------------------------------

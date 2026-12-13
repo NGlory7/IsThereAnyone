@@ -73,7 +73,7 @@ function ConvertTo-ReportHtml {
 
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.AppendLine('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">')
-    [void]$sb.AppendLine('<title>Sibervatan Raporu</title><style>')
+    [void]$sb.AppendLine('<title>IsThereAnyone Raporu</title><style>')
     [void]$sb.AppendLine('body{font-family:Segoe UI,Arial,sans-serif;background:#121417;color:#e0e0e0;margin:0;padding:24px}')
     [void]$sb.AppendLine('h1{margin:0 0 4px}.sub{color:#8a8a8a;margin-bottom:20px}')
     [void]$sb.AppendLine('.score{display:inline-block;padding:16px 28px;border-radius:12px;font-size:28px;font-weight:700;color:#fff}')
@@ -82,7 +82,7 @@ function ConvertTo-ReportHtml {
     [void]$sb.AppendLine('.sec{margin-top:28px;font-size:18px;border-left:4px solid #4a90d9;padding-left:10px}')
     [void]$sb.AppendLine('.det{color:#9aa0a6;font-size:12px}</style></head><body>')
 
-    [void]$sb.AppendLine('<h1>Sibervatan - Blue Team Raporu</h1>')
+    [void]$sb.AppendLine('<h1>IsThereAnyone - Blue Team Raporu</h1>')
     [void]$sb.AppendLine(('<div class="sub">{0} · {1} · Toplam bulgu: {2}</div>' -f `
         (ConvertTo-HtmlText $env:COMPUTERNAME), (Get-Date -Format 'yyyy-MM-dd HH:mm'), $Scores.TotalFindings))
     [void]$sb.AppendLine(('<div class="score" style="background:{0}">Risk: {1}/100 - {2}</div>' -f $oc, $Scores.Overall, $Scores.Band))
@@ -106,7 +106,7 @@ function ConvertTo-ReportHtml {
             $c, $f.Severity, (ConvertTo-HtmlText $f.Module), (ConvertTo-HtmlText $f.Title), (ConvertTo-HtmlText $f.Detail)))
     }
     [void]$sb.AppendLine('</table>')
-    [void]$sb.AppendLine('<div class="sub" style="margin-top:24px">Sibervatan savunma amacli tespit aracidir. Bulgular ipucudur, kesin hukum degil.</div>')
+    [void]$sb.AppendLine('<div class="sub" style="margin-top:24px">IsThereAnyone savunma amacli tespit aracidir. Bulgular ipucudur, kesin hukum degil.</div>')
     [void]$sb.AppendLine('</body></html>')
     return $sb.ToString()
 }

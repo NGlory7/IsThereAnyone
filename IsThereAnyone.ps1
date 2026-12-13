@@ -1,8 +1,8 @@
 # ============================================================================
-#  Sibervatan.ps1  -  Blue Team anomali dedektoru (orkestrator / giris noktasi)
+#  IsThereAnyone.ps1  -  Blue Team anomali dedektoru (orkestrator / giris noktasi)
 #
 #  Kullanim:
-#     powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Process
+#     powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Process
 #
 #  Modul mod mod eklenecek. Su an aktif: Process (Modul 1).
 #  TASARIM: Her modul bagimsiz bir fonksiyon; ortak bulgu modeliyle sonuc
@@ -41,7 +41,7 @@ foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Sig
 function Test-ModuleLoaded { param([string]$Name) return ($script:ModuleLoad.ContainsKey($Name) -and $script:ModuleLoad[$Name]) }
 
 Write-Host ""
-Write-Host "=== SIBERVATAN  Blue Team Dedektoru ===" -ForegroundColor Cyan
+Write-Host "=== IsThereAnyone  Blue Team Dedektoru ===" -ForegroundColor Cyan
 Write-Host "Modul: $Module   Zaman: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" -ForegroundColor DarkCyan
 Write-Host "Makine: $env:COMPUTERNAME   Kullanici: $env:USERNAME" -ForegroundColor DarkCyan
 

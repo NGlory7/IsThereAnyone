@@ -1,7 +1,6 @@
 # Modul 7 birim testi: kalicilik analizi + baseline farki. Sentetik; beklemesiz.
 $ErrorActionPreference = 'Stop'
-$desktop = [Environment]::GetFolderPath('Desktop')
-$det = Join-Path $desktop 'sibervatan\detector'
+$det = Split-Path $PSScriptRoot -Parent
 . (Join-Path $det 'modules\Core.ps1'); . (Join-Path $det 'modules\Mod-Network.ps1'); . (Join-Path $det 'modules\Mod-Persistence.ps1')
 
 $pass=0; $fail=0

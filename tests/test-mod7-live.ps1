@@ -6,9 +6,9 @@ $det = Split-Path $PSScriptRoot -Parent          # ...\detector
 . (Join-Path $det 'modules\Mod-Network.ps1')
 . (Join-Path $det 'modules\Mod-Persistence.ps1')
 
-$fake   = Join-Path $PSScriptRoot 'sibervatan_fake.exe'   # dislanan klasor; AV quarantine etmez
+$fake   = Join-Path $PSScriptRoot 'isthereanyone_fake.exe'   # dislanan klasor; AV quarantine etmez
 $runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-$valName= 'SibervatanSelfTest'
+$valName= 'IsThereAnyoneSelfTest'
 $baseBak= $null
 $basePath = Join-Path $det 'data\baseline.json'
 

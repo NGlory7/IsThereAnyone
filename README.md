@@ -1,4 +1,4 @@
-# Sibervatan — Blue Team Anomali Dedektörü
+# IsThereAnyone — Blue Team Anomali Dedektörü
 
 Windows için, **ek bağımlılığı olmayan** (yalnızca yerleşik PowerShell + WMI/CIM),
 savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri aktarımı
@@ -37,17 +37,17 @@ Kurulum yok — PowerShell 5.1+ olan her Windows'ta çalışır.
 
 ```powershell
 # Tüm anlık modüller + rapor
-powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module All -Report
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module All -Report
 
 # Tek modül
-powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Network
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Network
 
 # Beaconing (zaman-tabanlı; C2 aralığının birkaç katı pencere gerekir)
-powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Beacon -BeaconSamples 20 -BeaconInterval 15
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Beacon -BeaconSamples 20 -BeaconInterval 15
 
 # Kalıcılık referansı: TEMİZ bir anda baseline al, sonra "yeni ne eklendi" diye tara
-powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Persistence -SaveBaseline
-powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Persistence
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Persistence -SaveBaseline
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Persistence
 ```
 
 Rapor çıktıları `detector\reports\` altına zaman damgalı yazılır (git'e dahil değil).
@@ -124,7 +124,7 @@ Her modül neyi yakalayamadığını da söyler:
 
 ```
 detector/
-  Sibervatan.ps1        # orkestratör (giriş noktası)
+  IsThereAnyone.ps1        # orkestratör (giriş noktası)
   modules/              # Core + 10 modül
   data/signatures.json  # bilinen-kötü listeler (koda gömülü değil)
   tests/                # modül başına birim testler
@@ -133,5 +133,5 @@ detector/
 
 ---
 
-*Sibervatan savunma amaçlı bir tespit aracıdır. Sorumluluk kullanıcıya aittir;
+*IsThereAnyone savunma amaçlı bir tespit aracıdır. Sorumluluk kullanıcıya aittir;
 yalnızca sahip olduğun veya izinli olduğun sistemlerde kullan.*
