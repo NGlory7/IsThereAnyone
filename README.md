@@ -1,0 +1,137 @@
+# Sibervatan — Blue Team Anomali Dedektörü
+
+Windows için, **ek bağımlılığı olmayan** (yalnızca yerleşik PowerShell + WMI/CIM),
+savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri aktarımı
+(exfiltration)** ve **kripto/kaynak madenciliği** belirtilerini *tespit eder*.
+
+> ⚠️ **Amaç ve kapsam:** Bu araç yalnızca **savunma** içindir — kendi
+> sisteminde veya izinli olduğun sistemlerde tehdit avı, olay müdahalesi ve
+> öz-denetim. Hiçbir iz silmez, hiçbir şeyi gizlemez, hiçbir saldırı yürütmez.
+> Tam tersine, olup biteni **görünür** kılar. İzinsiz sistemlerde kullanma.
+
+---
+
+## Ne yakalar? (10 modül)
+
+| # | Modül | Ne yakalar | Çalışma |
+|---|-------|-----------|---------|
+| 1 | **Process** | İmzasız/şüpheli konum süreçleri, sistem-ikilisi taklidi (`svchost.exe` yanlış yerden), şüpheli ebeveyn-çocuk (Office → kabuk) | Anlık |
+| 2 | **Network** | İnternete açık bağlantı haritası ("dışarı kim konuşuyor"), güvensiz süreç + internet, tüm-arayüz dinleyici | Anlık |
+| 3 | **Beacon** | Düzenli geri-arama (C2/exfil) — zaman serisi + jitter (değişim katsayısı) | Zaman-tabanlı |
+| 4 | **Volume** | İnternete bağlı sürecin yüksek veri akışı | Örnekleme |
+| 5 | **Signature** | Bilinen miner isimleri, `stratum`/pool portları, exfil kanalları (pastebin, discord webhook, telegram…) | Anlık |
+| 6 | **Mining** | Davranışsal: sürekli yüksek CPU, GPU compute, kullanıcı boştayken tam gaz | Örnekleme |
+| 7 | **Persistence** | Autostart (Run/RunOnce), görev, servis + yeni dinleyici; **baseline farkı** | Anlık + baseline |
+| 8 | **Staging** | Temp/AppData'da yeni+büyük arşiv (exfil öncesi paketleme) | Anlık |
+| 9 | **DNS** | DNS tunneling: tek domaine fan-out + alt-alan **Shannon entropisi** | Önbellek |
+| 10 | **Report** | Varlık başına **risk skoru** + renk-kodlu HTML & makine-okunur JSON rapor | — |
+
+Her bulgu MITRE ATT&CK tekniğiyle etiketlenir ve `Info/Low/Medium/High/Critical`
+şiddetine göre puanlanır. Modüllerin analiz mantığı `tests/` altında birim-testlidir.
+
+---
+
+## Kurulum & Kullanım
+
+Kurulum yok — PowerShell 5.1+ olan her Windows'ta çalışır.
+
+```powershell
+# Tüm anlık modüller + rapor
+powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module All -Report
+
+# Tek modül
+powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Network
+
+# Beaconing (zaman-tabanlı; C2 aralığının birkaç katı pencere gerekir)
+powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Beacon -BeaconSamples 20 -BeaconInterval 15
+
+# Kalıcılık referansı: TEMİZ bir anda baseline al, sonra "yeni ne eklendi" diye tara
+powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Persistence -SaveBaseline
+powershell -ExecutionPolicy Bypass -File .\Sibervatan.ps1 -Module Persistence
+```
+
+Rapor çıktıları `detector\reports\` altına zaman damgalı yazılır (git'e dahil değil).
+
+---
+
+## Önemli: Antivirüs (Defender) uyarısı
+
+Bu araç çalışan süreçleri, ağ bağlantılarını ve autostart konumlarını **sayar**.
+Bu davranış zararlıların keşif (recon) adımına benzediği için Microsoft Defender
+aracı genel bir imzayla (`HackTool:PowerShell/ApexToolkit.A`) **yanlış pozitif**
+olarak bloklayabilir — özellikle Modül 7.
+
+Bu beklenen bir sürtünmedir; **araç hiçbir zararlı iş yapmaz.** Çözüm AMSI'yi
+*atlatmak değildir* (yapmıyoruz), aracı beyazlistelemektir:
+
+```powershell
+# Yönetici PowerShell'de — kendi denetlediğin araç klasörünü dışla
+Add-MpPreference -ExclusionPath "C:\Tools\sibervatan"
+```
+
+Alternatifler: betikleri kod imzalama sertifikasıyla imzala, ya da bir lab/VM'de çalıştır.
+
+---
+
+## Dürüst sınırlar
+
+Her modül neyi yakalayamadığını da söyler:
+
+- **Volume** süreç başına *sadece ağ* baytını ve *yönü* (giden/gelen) ayıramaz;
+  ölçülen toplam I/O'dur (disk dahil olabilir). Yön-farkındalı ölçüm ETW ister.
+- **DNS** feed'i `Get-DnsClientCache`'tir; tarayıcılar **DoH** kullanınca OS
+  önbelleği boş kalır. Ama OS DNS API'si kullanan klasik tünel zararlısı yakalanır.
+- **Mining**'in GPU katmanı yerelleştirilmiş performans sayacı yüzünden bazı
+  dillerde okunamaz; CPU + idle sinyalleri her durumda çalışır.
+- **Beacon** gerçek yakalama için beacon aralığının birkaç katı pencere ister.
+- **Unknown güven:** admin olmadan bazı SYSTEM süreçlerinin yolu okunamaz;
+  bunlar "güvensiz" diye suçlanmaz, "incelenemedi" etiketlenir.
+
+---
+
+## Yol haritası (planlanan)
+
+- [ ] **Sürekli Monitor modu** — arka planda periyodik tarama + anlık alarm.
+- [ ] **ETW tabanlı ağ katmanı** — gerçek giden/gelen bayt ve yön (admin).
+- [ ] **ETW DNS** — DoH-dışı tüm sorguların tam geçmişi (admin).
+- [ ] **GPU sayacı yerelleştirme çözümü** — İngilizce sayaç adını registry'den eşle.
+- [ ] **Reverse-DNS / opsiyonel IP itibarı** — bağlantı IP'lerini isimle eşle (online, opt-in).
+- [ ] **İmza listesi güncelleme** — `signatures.json` için topluluk katkısı.
+- [ ] **Kod imzalama** — AMSI yanlış pozitifini kalıcı çözmek için.
+- [ ] **Zamanlanmış görev entegrasyonu** — günlük otomatik tarama + rapor arşivi.
+
+## Potansiyel kullanım alanları
+
+- **Olay müdahalesi (IR) triyajı:** "Bu makinede şu an anormal bir şey var mı?"
+  sorusuna hızlı, bağımsız bir ikinci görüş.
+- **Periyodik öz-denetim:** Kişisel/iş makinende düzenli tarama + baseline farkı.
+- **Lab / CTF blue team:** Kırmızı takımın bıraktığı exfil/mining/persistence izlerini bulma.
+- **Eğitim:** Her modülün mantığı ve dürüst sınırları, tespit mühendisliğini öğretir.
+- **Hafif EDR tamamlayıcısı:** Ağır ajan kuramadığın yerlerde bağımlılıksız ikinci katman.
+
+---
+
+## Tasarım ilkeleri
+
+- **Dışa bağımlılık yok:** ek kurulum veya online servis gerektirmez.
+- **Üç-durumlu güven:** `Trusted` / `Untrusted` / `Unknown` — yetki eksikliği
+  suçlama değildir.
+- **Saf, test edilebilir analizörler:** her modülün karar mantığı sentetik veriyle
+  birim-test edilir; canlı toplama ayrı doğrulanır (`tests/`).
+- **Dürüstlük:** her modül yakalayamadığını da söyler; bulgular ipucudur, kesin hüküm değil.
+
+## Yapı
+
+```
+detector/
+  Sibervatan.ps1        # orkestratör (giriş noktası)
+  modules/              # Core + 10 modül
+  data/signatures.json  # bilinen-kötü listeler (koda gömülü değil)
+  tests/                # modül başına birim testler
+  reports/              # üretilen raporlar (git'e dahil değil)
+```
+
+---
+
+*Sibervatan savunma amaçlı bir tespit aracıdır. Sorumluluk kullanıcıya aittir;
+yalnızca sahip olduğun veya izinli olduğun sistemlerde kullan.*

@@ -1,0 +1,10 @@
+# Uretilen raporlar: makine/kullanici adi + calisan uygulama + dis IP icerebilir
+reports/
+# Kalicilik referansi: yerel sisteme ozgu autostart kayitlari
+data/baseline.json
+# Gecici test ciktilari
+tests/_tmpreport/
+# Derlenen/gecici
+*.exe
+*.log
+*.tmp

@@ -1,0 +1,21 @@
+{
+  "_aciklama": "Bilinen-kotu listeler. Kod degistirmeden guncelleyin. minerNames: surec adinda aranir. minerCmdIndicators ve exfilHosts: komut satirinda aranir (hepsi kucuk harf). poolPorts: canli TCP baglantilarinda aranir.",
+  "minerNames": [
+    "xmrig", "nbminer", "phoenixminer", "ethminer", "lolminer", "t-rex", "trex",
+    "gminer", "teamredminer", "nanominer", "cpuminer", "minerd", "xmr-stak",
+    "bfgminer", "cgminer", "srbminer", "wildrig", "miniz", "xmrminer", "excavator",
+    "nicehash", "phoenix", "claymore"
+  ],
+  "minerCmdIndicators": [
+    "stratum+tcp", "stratum+ssl", "--donate-level", "--coin ", "--algo ",
+    "-o stratum", "cryptonight", "randomx", "--nicehash", "rx/0", "--rig-id"
+  ],
+  "poolPorts": [3333, 3334, 4444, 4445, 5555, 5556, 7777, 8888, 9999, 14444, 14433, 45560, 45700, 8008, 3335, 2222, 12000],
+  "exfilHosts": [
+    "pastebin.com", "anonfiles.com", "transfer.sh", "mega.nz", "mega.io",
+    "discord.com/api/webhooks", "discordapp.com/api/webhooks", "api.telegram.org",
+    "ngrok.io", "ngrok-free.app", "0x0.st", "file.io", "gofile.io", "termbin.com",
+    "webhook.site", "requestbin", "oast.fun", "interactsh", "burpcollaborator",
+    "controlc.com", "ufile.io", "temp.sh", "paste.ee"
+  ]
+}
