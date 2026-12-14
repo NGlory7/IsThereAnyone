@@ -87,8 +87,8 @@ Bu beklenen bir sürtünmedir; **araç hiçbir zararlı iş yapmaz.** Çözüm A
 *atlatmak değildir* (yapmıyoruz), aracı beyazlistelemektir:
 
 ```powershell
-# Yönetici PowerShell'de — kendi denetlediğin araç klasörünü dışla
-Add-MpPreference -ExclusionPath "C:\Tools\sibervatan"
+# Yönetici PowerShell'de — aracı klonladığın klasörü dışla (yolu kendine göre değiştir)
+Add-MpPreference -ExclusionPath "C:\path\to\IsThereAnyone"
 ```
 
 Alternatifler: betikleri kod imzalama sertifikasıyla imzala, ya da bir lab/VM'de çalıştır.
