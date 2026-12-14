@@ -29,6 +29,7 @@ savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri akta
 | 8 | **Staging** | Temp/AppData'da yeni+büyük arşiv (exfil öncesi paketleme) | Anlık |
 | 9 | **DNS** | DNS tunneling: tek domaine fan-out + alt-alan **Shannon entropisi** | Önbellek |
 | 10 | **Report** | Varlık başına **risk skoru** + renk-kodlu HTML & makine-okunur JSON rapor | — |
+| 11 | **Monitor** | Sürekli izleme: modülleri periyodik çalıştırır, **sadece yeni/artan bulgu** için alarm verir (konsol + `reports\monitor.log`) | Döngü |
 
 Her bulgu MITRE ATT&CK tekniğiyle etiketlenir ve `Info/Low/Medium/High/Critical`
 şiddetine göre puanlanır. Modüllerin analiz mantığı `tests/` altında birim-testlidir.
@@ -70,7 +71,24 @@ powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Beacon -Bea
 # Kalıcılık referansı: TEMİZ bir anda baseline al, sonra "yeni ne eklendi" diye tara
 powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Persistence -SaveBaseline
 powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Persistence
+
+# Sürekli izleme (varsayılan 5 dk arayla; Ctrl+C ile dur)
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Monitor -MonitorInterval 300
 ```
+
+### Monitor modu (sürekli izleme)
+
+`-Module Monitor` anlık modülleri (Beacon hariç) bir döngüde periyodik çalıştırır
+ve **yalnızca yeni ya da şiddeti artan bulgu** için alarm verir — böylece sürekli
+spam olmaz:
+
+- İlk döngü bir **baseline** kurar (kalıcılık farkı dahil); alarm 2. döngüden başlar.
+- Her bulgu `Modül|Başlık|Varlık` anahtarıyla izlenir; tekrar edenler sessiz kalır.
+- Yeni/artan bulgu → kırmızı **ALARM** + konsol zili + `reports\monitor.log` satırı.
+- `-MonitorInterval <sn>` (varsayılan 300) ve `-MonitorCycles <n>` (0 = sonsuz) ile ayarlanır.
+
+Alarm/baseline kararı saf fonksiyonlardadır (`Select-NewFindings` / `Update-SeenFindings`)
+ve `tests/test-mod11.ps1` ile birim-testlidir.
 
 Rapor çıktıları `detector\reports\` altına zaman damgalı yazılır (git'e dahil değil).
 

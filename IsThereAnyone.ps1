@@ -10,9 +10,11 @@
 # ============================================================================
 [CmdletBinding()]
 param(
-    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','All')]
+    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','Monitor','All')]
     [string]$Module = 'All',
     [switch]$SaveBaseline,       # kalicilik: temiz referans al/guncelle
+    [int]$MonitorInterval = 300, # monitor: donguler arasi saniye (varsayilan 5 dk)
+    [int]$MonitorCycles   = 0,   # monitor: kac dongu (0 = sonsuz, Ctrl+C ile dur)
     [double]$StagingMinMB = 20,  # staging: bu MB ustu arsiv aday
     [double]$StagingRecentHours = 24,  # staging: son bu kadar saatte olusanlar
     [int]$BeaconSamples  = 20,   # beacon: kac ornek
@@ -34,7 +36,7 @@ $root = $PSScriptRoot
 . (Join-Path $root 'modules\Core.ps1')   # cekirdek sart; yuklenemezse zaten biter
 
 $script:ModuleLoad = @{}
-foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Report')) {
+foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Report','Mod-Monitor')) {
     try { . (Join-Path $root "modules\$mf.ps1"); $script:ModuleLoad[$mf] = $true }
     catch { $script:ModuleLoad[$mf] = $false; Write-Host ("[!] Modul yuklenemedi: $mf  ({0})" -f $_.Exception.Message) -ForegroundColor Red }
 }
@@ -44,6 +46,19 @@ Write-Host ""
 Write-Host "=== IsThereAnyone  Blue Team Dedektoru ===" -ForegroundColor Cyan
 Write-Host "Modul: $Module   Zaman: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" -ForegroundColor DarkCyan
 Write-Host "Makine: $env:COMPUTERNAME   Kullanici: $env:USERNAME" -ForegroundColor DarkCyan
+
+# --- Modul 11: Surekli izleme (kendi dongusu; tek-sefer rapor bolumunu atlar) ---
+if ($Module -eq 'Monitor') {
+    if (-not (Test-ModuleLoaded 'Mod-Monitor')) {
+        Write-Host "[!] Monitor modulu (Mod-Monitor) yuklenemedi." -ForegroundColor Red
+        return
+    }
+    Invoke-MonitorModule -IntervalSec $MonitorInterval -Cycles $MonitorCycles `
+        -VolumeSamples $VolumeSamples -VolumeThresholdMB $VolumeThresholdMB `
+        -MiningSamples $MiningSamples -MiningCpuThreshold $MiningCpuThreshold `
+        -StagingMinMB $StagingMinMB -StagingRecentHours $StagingRecentHours
+    return
+}
 
 $all = New-Object System.Collections.Generic.List[object]
 
