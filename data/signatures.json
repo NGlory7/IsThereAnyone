@@ -17,5 +17,29 @@
     "ngrok.io", "ngrok-free.app", "0x0.st", "file.io", "gofile.io", "termbin.com",
     "webhook.site", "requestbin", "oast.fun", "interactsh", "burpcollaborator",
     "controlc.com", "ufile.io", "temp.sh", "paste.ee"
-  ]
+  ],
+  "keyloggerNames": [
+    "keylog", "klog", "spyagent", "ardamax", "refog", "actualspy",
+    "perfectkeylogger", "hawkeye", "agenttesla", "snakekeylogger", "ispykeylogger",
+    "revealerkeylogger", "spyrix", "elitekeylogger", "freekeylogger"
+  ],
+  "lolbinNames": [
+    "certutil.exe", "bitsadmin.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe",
+    "wmic.exe", "cscript.exe", "wscript.exe", "installutil.exe", "msbuild.exe",
+    "regasm.exe", "regsvcs.exe", "curl.exe", "hh.exe", "forfiles.exe", "pcalua.exe"
+  ],
+  "lolbinCmdIndicators": [
+    "-encodedcommand", "-enc ", "frombase64string", "downloadstring",
+    "downloadfile", "downloaddata", "iex(", "iex ", "invoke-expression",
+    "net.webclient", "-urlcache", " -decode", "/transfer ", "start-bitstransfer",
+    "scrobj.dll", "javascript:", "vbscript:", "-w hidden", "-windowstyle hidden",
+    "invoke-webrequest", "| iex", "iwr ", "bypass -nop", "-nop -w"
+  ],
+  "suspiciousPorts": {
+    "9001": "Tor rolesi (ORPort)",
+    "9030": "Tor dizini (DirPort)",
+    "1337": "yaygin C2/backdoor",
+    "31337": "klasik C2 (Back Orifice)",
+    "6667": "IRC (klasik bot C2)"
+  }
 }

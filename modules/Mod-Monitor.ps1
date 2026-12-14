@@ -68,6 +68,11 @@ function Get-MonitorCycleFindings {
     if (Get-Command Invoke-NetworkModule -ErrorAction SilentlyContinue) {
         $inv = @(Get-ConnectionInventory 6>$null)
         foreach ($x in @(Invoke-NetworkModule -Inventory $inv 6>$null)) { if ($x) { $out.Add($x) } }
+        # Tor / C2 port analizi (ayni envanteri yeniden kullanir)
+        if ((Get-Command Invoke-SuspiciousPortAnalysis -ErrorAction SilentlyContinue) -and (Get-Command Get-SuspiciousPortLabels -ErrorAction SilentlyContinue)) {
+            $labels = Get-SuspiciousPortLabels
+            foreach ($x in @(Invoke-SuspiciousPortAnalysis -Inventory $inv -PortLabels $labels 6>$null)) { if ($x) { $out.Add($x) } }
+        }
     }
     if (Get-Command Invoke-SignatureModule -ErrorAction SilentlyContinue) {
         foreach ($x in @(Invoke-SignatureModule 6>$null)) { if ($x) { $out.Add($x) } }
@@ -87,6 +92,12 @@ function Get-MonitorCycleFindings {
     }
     if (Get-Command Invoke-DnsModule -ErrorAction SilentlyContinue) {
         foreach ($x in @(Invoke-DnsModule 6>$null)) { if ($x) { $out.Add($x) } }
+    }
+    if (Get-Command Invoke-KeylogModule -ErrorAction SilentlyContinue) {
+        foreach ($x in @(Invoke-KeylogModule 6>$null)) { if ($x) { $out.Add($x) } }
+    }
+    if (Get-Command Invoke-LolbinModule -ErrorAction SilentlyContinue) {
+        foreach ($x in @(Invoke-LolbinModule 6>$null)) { if ($x) { $out.Add($x) } }
     }
     return $out.ToArray()
 }

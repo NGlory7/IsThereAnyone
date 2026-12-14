@@ -20,7 +20,7 @@ savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri akta
 | # | Modül | Ne yakalar | Çalışma |
 |---|-------|-----------|---------|
 | 1 | **Process** | İmzasız/şüpheli konum süreçleri, sistem-ikilisi taklidi (`svchost.exe` yanlış yerden), şüpheli ebeveyn-çocuk (Office → kabuk) | Anlık |
-| 2 | **Network** | İnternete açık bağlantı haritası ("dışarı kim konuşuyor"), güvensiz süreç + internet, tüm-arayüz dinleyici | Anlık |
+| 2 | **Network** | İnternete açık bağlantı haritası ("dışarı kim konuşuyor"), güvensiz süreç + internet, tüm-arayüz dinleyici, **Tor/bilinen C2 portuna** bağlantı | Anlık |
 | 3 | **Beacon** | Düzenli geri-arama (C2/exfil) — zaman serisi + jitter (değişim katsayısı) | Zaman-tabanlı |
 | 4 | **Volume** | İnternete bağlı sürecin yüksek veri akışı | Örnekleme |
 | 5 | **Signature** | Bilinen miner isimleri, `stratum`/pool portları, exfil kanalları (pastebin, discord webhook, telegram…) | Anlık |
@@ -30,6 +30,8 @@ savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri akta
 | 9 | **DNS** | DNS tunneling: tek domaine fan-out + alt-alan **Shannon entropisi** | Önbellek |
 | 10 | **Report** | Varlık başına **risk skoru** + renk-kodlu HTML & makine-okunur JSON rapor | — |
 | 11 | **Monitor** | Sürekli izleme: modülleri periyodik çalıştırır, **sadece yeni/artan bulgu** için alarm verir (konsol + `reports\monitor.log`) | Döngü |
+| 12 | **Keylog** | Olası keylogger / **kod enjeksiyonu**: süreçlere kullanıcı-yazılabilir yoldan yüklü **imzasız** DLL + bilinen keylogger imzası | Anlık |
+| 13 | **Lolbin** | **LOLBin / şüpheli komut satırı**: `certutil -urlcache`, `powershell -enc`, `mshta javascript:`, `regsvr32 scrobj.dll`, IEX/DownloadString… | Anlık |
 
 Her bulgu MITRE ATT&CK tekniğiyle etiketlenir ve `Info/Low/Medium/High/Critical`
 şiddetine göre puanlanır. Modüllerin analiz mantığı `tests/` altında birim-testlidir.
@@ -126,6 +128,11 @@ Her modül neyi yakalayamadığını da söyler:
 - **Beacon** gerçek yakalama için beacon aralığının birkaç katı pencere ister.
 - **Unknown güven:** admin olmadan bazı SYSTEM süreçlerinin yolu okunamaz;
   bunlar "güvensiz" diye suçlanmaz, "incelenemedi" etiketlenir.
+- **Keylog** gerçek global hook (`SetWindowsHookEx`) sayımını *yapamaz* — bu,
+  çekirdek/sürücü seviyesi erişim ister. Bunun yerine native olarak görülebilen
+  **yüklenebilir göstergeleri** yüzeye çıkarır: kullanıcı-yazılabilir yoldan
+  **imzasız** DLL yüklenmesi (enjeksiyon) ve bilinen keylogger adı. İmzalı DLL'ler
+  suçlanmaz; tam kapsam için admin.
 
 ---
 

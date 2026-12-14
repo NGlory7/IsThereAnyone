@@ -107,3 +107,34 @@ function Invoke-NetworkModule {
 
     return $findings
 }
+
+# --- Tor / bilinen C2 portuna baglanti (SAF) ------------------------------
+# Established + Public baglantilarda uzak port, suspiciousPorts listesindeyse
+# isaretler. Guvensiz surec -> High, aksi halde Medium (gorunurluk/incele).
+# $PortLabels: @{ "9001"="Tor rolesi"; ... } (string port -> etiket)
+function Invoke-SuspiciousPortAnalysis {
+    [CmdletBinding()]
+    param([object[]]$Inventory, [hashtable]$PortLabels = @{})
+
+    $findings = New-Object System.Collections.Generic.List[object]
+    if ($null -eq $Inventory -or $null -eq $PortLabels -or $PortLabels.Count -eq 0) { return $findings }
+    $seen = New-Object System.Collections.Generic.HashSet[string]
+
+    foreach ($c in $Inventory) {
+        if ($c.State -ne 'Established' -or $c.RemoteClass -ne 'Public') { continue }
+        $rp = [string]$c.RemotePort
+        if (-not $PortLabels.ContainsKey($rp)) { continue }
+        $label = [string]$PortLabels[$rp]
+        $key = '{0}|{1}:{2}' -f $c.OwningPid, $c.RemoteAddress, $c.RemotePort
+        if (-not $seen.Add($key)) { continue }
+
+        $sev = if ($c.TrustLevel -eq 'Untrusted') { 'High' } else { 'Medium' }
+        $findings.Add((New-Finding -Module 'Network' -Severity $sev `
+            -Title "Supheli port/protokol: $($c.ProcName) -> $($c.RemotePort)" `
+            -Detail "$($c.RemoteAddress):$($c.RemotePort) '$label' olarak biliniyor (Tor/C2). Surec guveni: $($c.TrustLevel), imza: $($c.SigStatus)." `
+            -Entity "PID $($c.OwningPid) $($c.ProcName)" `
+            -Evidence @{ PID=$c.OwningPid; Remote="$($c.RemoteAddress):$($c.RemotePort)"; Label=$label; Trust=$c.TrustLevel; Path=$c.ProcPath } `
+            -Mitre @('T1071','T1090.003')))
+    }
+    return $findings
+}

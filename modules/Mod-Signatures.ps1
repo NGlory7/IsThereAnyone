@@ -28,10 +28,24 @@ function Get-SignatureDb {
     } catch {
         # DB okunamazsa bos ama gecerli bir yapi don (modul cokmesin)
         $script:SigDb = [pscustomobject]@{
-            minerNames=@(); minerCmdIndicators=@(); poolPorts=@(); exfilHosts=@()
+            minerNames=@(); minerCmdIndicators=@(); poolPorts=@(); exfilHosts=@();
+            keyloggerNames=@(); lolbinNames=@(); lolbinCmdIndicators=@(); suspiciousPorts=$null
         }
     }
     return $script:SigDb
+}
+
+# suspiciousPorts (JSON nesnesi "port"->"etiket") -> [hashtable] string-anahtarli.
+# Hem orkestrator hem Monitor Tor/C2 port analizinde kullanir.
+function Get-SuspiciousPortLabels {
+    $db = Get-SignatureDb
+    $h = @{}
+    if ($db -and ($db.PSObject.Properties.Name -contains 'suspiciousPorts') -and $db.suspiciousPorts) {
+        foreach ($prop in $db.suspiciousPorts.PSObject.Properties) {
+            $h[[string]$prop.Name] = [string]$prop.Value
+        }
+    }
+    return $h
 }
 
 # --- Analiz (SAF fonksiyon) -----------------------------------------------

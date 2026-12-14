@@ -10,7 +10,7 @@
 # ============================================================================
 [CmdletBinding()]
 param(
-    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','Monitor','All')]
+    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','Keylog','Lolbin','Monitor','All')]
     [string]$Module = 'All',
     [switch]$SaveBaseline,       # kalicilik: temiz referans al/guncelle
     [int]$MonitorInterval = 300, # monitor: donguler arasi saniye (varsayilan 5 dk)
@@ -36,7 +36,7 @@ $root = $PSScriptRoot
 . (Join-Path $root 'modules\Core.ps1')   # cekirdek sart; yuklenemezse zaten biter
 
 $script:ModuleLoad = @{}
-foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Report','Mod-Monitor')) {
+foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Keylog','Mod-Lolbin','Mod-Report','Mod-Monitor')) {
     try { . (Join-Path $root "modules\$mf.ps1"); $script:ModuleLoad[$mf] = $true }
     catch { $script:ModuleLoad[$mf] = $false; Write-Host ("[!] Modul yuklenemedi: $mf  ({0})" -f $_.Exception.Message) -ForegroundColor Red }
 }
@@ -100,6 +100,14 @@ if ($Module -eq 'Network' -or $Module -eq 'All') {
     foreach ($x in $f) { $all.Add($x) }
     Write-Host ("    Taranan bulgu: {0}" -f $f.Count) -ForegroundColor DarkGray
 
+    # Tor / bilinen C2 portuna baglanti (signatures.json -> suspiciousPorts)
+    if (Test-ModuleLoaded 'Mod-Signatures') {
+        $portLabels = Get-SuspiciousPortLabels
+        $fp = @(Invoke-SuspiciousPortAnalysis -Inventory $inv -PortLabels $portLabels)
+        foreach ($x in $fp) { $all.Add($x) }
+        if ($fp.Count -gt 0) { Write-Host ("    Supheli port/protokol bulgusu: {0}" -f $fp.Count) -ForegroundColor DarkGray }
+    }
+
     $unknownInspect = @($public | Where-Object { $_.TrustLevel -eq 'Unknown' }).Count
     if ($unknownInspect -gt 0) {
         Write-Host ("    Not: {0} baglantinin sureci incelenemedi (yol okunamadi). Tam kapsam icin yonetici olarak calistir." -f $unknownInspect) -ForegroundColor DarkYellow
@@ -162,6 +170,30 @@ if ($Module -eq 'Dns' -or $Module -eq 'All') {
     Write-Host "[*] Modul 9 - DNS tunneling (onbellek: fan-out + entropi)..." -ForegroundColor Yellow
     if (Test-ModuleLoaded 'Mod-Dns') {
         $f = @(Invoke-DnsModule)
+        foreach ($x in $f) { $all.Add($x) }
+        Write-Host ("    Taranan bulgu: {0}" -f $f.Count) -ForegroundColor DarkGray
+    } else {
+        Write-Host "    (modul yuklenemedi)" -ForegroundColor Red
+    }
+}
+
+if ($Module -eq 'Keylog' -or $Module -eq 'All') {
+    Write-Host ""
+    Write-Host "[*] Modul 12 - Olasi keylogger / kod enjeksiyonu (yuklu moduller)..." -ForegroundColor Yellow
+    if (Test-ModuleLoaded 'Mod-Keylog') {
+        $f = @(Invoke-KeylogModule)
+        foreach ($x in $f) { $all.Add($x) }
+        Write-Host ("    Taranan bulgu: {0}  (not: gercek global hook sayimi cekirdek/admin ister)" -f $f.Count) -ForegroundColor DarkGray
+    } else {
+        Write-Host "    (modul yuklenemedi)" -ForegroundColor Red
+    }
+}
+
+if ($Module -eq 'Lolbin' -or $Module -eq 'All') {
+    Write-Host ""
+    Write-Host "[*] Modul 13 - LOLBin / supheli komut satiri..." -ForegroundColor Yellow
+    if (Test-ModuleLoaded 'Mod-Lolbin') {
+        $f = @(Invoke-LolbinModule)
         foreach ($x in $f) { $all.Add($x) }
         Write-Host ("    Taranan bulgu: {0}" -f $f.Count) -ForegroundColor DarkGray
     } else {
