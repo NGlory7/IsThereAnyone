@@ -1,5 +1,9 @@
 # IsThereAnyone — Blue Team Anomali Dedektörü
 
+[![CI](https://github.com/NGlory7/IsThereAnyone/actions/workflows/ci.yml/badge.svg)](https://github.com/NGlory7/IsThereAnyone/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![PowerShell 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-blue.svg)
+
 Windows için, **ek bağımlılığı olmayan** (yalnızca yerleşik PowerShell + WMI/CIM),
 savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri aktarımı
 (exfiltration)** ve **kripto/kaynak madenciliği** belirtilerini *tespit eder*.
@@ -28,6 +32,24 @@ savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri akta
 
 Her bulgu MITRE ATT&CK tekniğiyle etiketlenir ve `Info/Low/Medium/High/Critical`
 şiddetine göre puanlanır. Modüllerin analiz mantığı `tests/` altında birim-testlidir.
+
+---
+
+## Örnek çıktı
+
+Gerçek bir tespitte HTML rapor şöyle görünür (aşağıdaki veri **örnektir**;
+gerçek tarama temiz bir makinede 0 bulgu verir):
+
+![Örnek rapor](assets/ornek-rapor.svg)
+
+Konsol özeti:
+
+```text
+=== IsThereAnyone  Blue Team Dedektoru ===
+=== BULGULAR  (toplam 0) ===
+=== RISK: 0/100  -  Temiz ===
+[+] Rapor yazildi: reports\rapor_20261215_xxxxxx.html
+```
 
 ---
 

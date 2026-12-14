@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="540" viewBox="0 0 820 540" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="820" height="540" rx="14" fill="#121417"/>
+  <text x="28" y="48" fill="#e0e0e0" font-size="24" font-weight="700">IsThereAnyone — Blue Team Raporu</text>
+  <text x="28" y="72" fill="#8a8a8a" font-size="13">LAB-PC · ornek cikti · Toplam bulgu: 7</text>
+
+  <rect x="28" y="90" width="300" height="60" rx="12" fill="#b00020"/>
+  <text x="48" y="128" fill="#ffffff" font-size="26" font-weight="700">Risk: 100/100 — Kritik</text>
+
+  <text x="28" y="186" fill="#4a90d9" font-size="16" font-weight="600">Bulgular</text>
+  <line x1="28" y1="196" x2="792" y2="196" stroke="#2a2e33"/>
+
+  <!-- rows -->
+  <g font-size="13">
+    <!-- row 1 -->
+    <rect x="28" y="210" width="70" height="20" rx="6" fill="#b00020"/>
+    <text x="38" y="225" fill="#fff" font-weight="700">Critical</text>
+    <text x="110" y="225" fill="#9aa0a6">Signature</text>
+    <text x="200" y="225" fill="#e0e0e0">Madencilik gostergesi: svc.exe (stratum+tcp)</text>
+    <line x1="28" y1="238" x2="792" y2="238" stroke="#2a2e33"/>
+    <!-- row 2 -->
+    <rect x="28" y="248" width="70" height="20" rx="6" fill="#d32f2f"/>
+    <text x="46" y="263" fill="#fff" font-weight="700">High</text>
+    <text x="110" y="263" fill="#9aa0a6">Beacon</text>
+    <text x="200" y="263" fill="#e0e0e0">Duzenli geri-arama -> 203.0.113.9:443 (~60s, CV=0.08)</text>
+    <line x1="28" y1="276" x2="792" y2="276" stroke="#2a2e33"/>
+    <!-- row 3 -->
+    <rect x="28" y="286" width="70" height="20" rx="6" fill="#d32f2f"/>
+    <text x="46" y="301" fill="#fff" font-weight="700">High</text>
+    <text x="110" y="301" fill="#9aa0a6">DNS</text>
+    <text x="200" y="301" fill="#e0e0e0">Olasi DNS tunneling: exfil-node.net (22 alt-alan, entropi 3.98)</text>
+    <line x1="28" y1="314" x2="792" y2="314" stroke="#2a2e33"/>
+    <!-- row 4 -->
+    <rect x="28" y="324" width="70" height="20" rx="6" fill="#d32f2f"/>
+    <text x="46" y="339" fill="#fff" font-weight="700">High</text>
+    <text x="110" y="339" fill="#9aa0a6">Persistence</text>
+    <text x="200" y="339" fill="#e0e0e0">YENI autostart: Run\Updater -> AppData\updater.exe (Untrusted)</text>
+    <line x1="28" y1="352" x2="792" y2="352" stroke="#2a2e33"/>
+    <!-- row 5 -->
+    <rect x="28" y="362" width="70" height="20" rx="6" fill="#f9a825"/>
+    <text x="40" y="377" fill="#000" font-weight="700">Medium</text>
+    <text x="110" y="377" fill="#9aa0a6">Staging</text>
+    <text x="200" y="377" fill="#e0e0e0">Olasi toplama arsivi: dump.7z (320 MB, 0.5 saat once)</text>
+    <line x1="28" y1="390" x2="792" y2="390" stroke="#2a2e33"/>
+    <!-- row 6 -->
+    <rect x="28" y="400" width="70" height="20" rx="6" fill="#f9a825"/>
+    <text x="40" y="415" fill="#000" font-weight="700">Medium</text>
+    <text x="110" y="415" fill="#9aa0a6">Mining</text>
+    <text x="200" y="415" fill="#e0e0e0">Madencilik davranisi: CPU ~%92, kullanici bosta (34 dk)</text>
+    <line x1="28" y1="428" x2="792" y2="428" stroke="#2a2e33"/>
+  </g>
+
+  <text x="28" y="470" fill="#8a8a8a" font-size="12">Bulgular ipucudur, kesin hukum degil. Her modul neyi yakalayamadigini da belirtir.</text>
+  <text x="28" y="508" fill="#607d8b" font-size="12" font-style="italic">ornek cikti — gercek tarama temiz makinede 0 bulgu verir</text>
+</svg>

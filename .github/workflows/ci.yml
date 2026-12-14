@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Statik analiz (PSScriptAnalyzer dosyalari CALISTIRMADAN okur -> AMSI tetiklemez)
+      - name: PSScriptAnalyzer (lint)
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -SkipPublisherCheck
+          $errors = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error
+          $warn   = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Warning
+          if ($warn)   { Write-Host "Warning sayisi: $(@($warn).Count) (bilgi amacli)"; $warn | Select-Object RuleName,ScriptName,Line | Format-Table -Auto | Out-String | Write-Host }
+          if ($errors) { Write-Host "ERROR bulgulari:"; $errors | Format-Table -Auto | Out-String | Write-Host; exit 1 }
+          Write-Host "Lint: ERROR yok."
+
+      # Arac surec/ag/autostart SAYAR; bu davranis Defender'in genel bir hacktool
+      # imzasina benzeyebilir. CI runner admin oldugu icin kendi deposunu dislayip
+      # testleri guvenilir kosariz (AMSI atlatma degil - kendi kodumuzu beyazlisteleme).
+      - name: Defender exclusion for workspace
+        shell: pwsh
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE
+
+      # Birim testler Windows PowerShell 5.1 (hedef surum) ile kosar.
+      - name: Run unit tests (Windows PowerShell 5.1)
+        shell: pwsh
+        run: |
+          $allPass = $true
+          Get-ChildItem tests -Filter 'test-mod*.ps1' |
+            Where-Object { $_.Name -ne 'test-mod7-live.ps1' } |   # yan etkili entegrasyon testi CI disi
+            ForEach-Object {
+              Write-Host "=== $($_.Name) ==="
+              $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $_.FullName 2>&1 | Out-String
+              Write-Host $out
+              if ($out -notmatch ',\s*0 kaldi') { Write-Host "FAIL: $($_.Name)"; $allPass = $false }
+            }
+          if (-not $allPass) { throw "Bir veya daha fazla test dosyasi basarisiz." }
+          Write-Host "Tum testler gecti."
