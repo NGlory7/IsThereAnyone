@@ -2,6 +2,8 @@
 reports/
 # Kalicilik referansi: yerel sisteme ozgu autostart kayitlari
 data/baseline.json
+# Allowlist: makineye ozgu (kullanici adi/yol/surec adlari icerir)
+data/allowlist.json
 # Gecici test ciktilari
 tests/_tmpreport/
 # Derlenen/gecici

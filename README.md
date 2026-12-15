@@ -15,7 +15,7 @@ savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri akta
 
 ---
 
-## Ne yakalar? (10 modül)
+## Ne yakalar? (14 modül)
 
 | # | Modül | Ne yakalar | Çalışma |
 |---|-------|-----------|---------|
@@ -95,6 +95,31 @@ ve `tests/test-mod11.ps1` ile birim-testlidir.
 
 Rapor çıktıları `detector\reports\` altına zaman damgalı yazılır (git'e dahil değil).
 
+### Güvenli ilan etme (Allowlist)
+
+Her bulgunun yanında kısa bir **ID** (ör. `3503394f`) basılır. "Bunu biliyorum,
+benim için normal" dediklerini bir kez güvenli ilan edersin; sonraki taramalarda
+o bulgu ayrı bir **yeşil `GÜVENLİ`** bölümünde görünür, **risk skoruna girmez** ve
+Monitor'da **alarm vermez**.
+
+```powershell
+# Bulguları ID ile listele ve seç (interaktif):
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Allow
+
+# ya da doğrudan ID vererek (interaktif değil):
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Allow -AllowId 3503394f -Reason "kendi IDE'm"
+
+# Allowlist'i göster / bir girdiyi çıkar:
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Allowlist
+powershell -ExecutionPolicy Bypass -File .\IsThereAnyone.ps1 -Module Allowlist -UnAllow 3503394f
+```
+
+- Liste `data\allowlist.json`'da tutulur (makineye özel; git'e **dahil değil**).
+- Her girdi `id` + okunabilir anahtar + **neden** + zaman taşır → denetlenebilir.
+- Bastırılan sayı **her zaman** gösterilir (`BULGULAR (aktif N, güvenli M)`) — sessizce
+  yok etmez. Dar eşleştirme (tek bulgu) kullanılır; "tüm imzasızları sustur" gibi
+  geniş kural yoktur. ID, `Modül|Başlık|Varlık`'ın SHA1'idir; kararlıdır.
+
 ---
 
 ## Önemli: Antivirüs (Defender) uyarısı
@@ -146,7 +171,8 @@ Her modül neyi yakalayamadığını da söyler:
 
 ## Yol haritası (planlanan)
 
-- [ ] **Sürekli Monitor modu** — arka planda periyodik tarama + anlık alarm.
+- [x] **Sürekli Monitor modu** — arka planda periyodik tarama + anlık alarm.
+- [x] **Allowlist / güvenli ilan** — bilinen-iyi bulguları ID ile sustur (şeffaf sayaç).
 - [ ] **ETW tabanlı ağ katmanı** — gerçek giden/gelen bayt ve yön (admin).
 - [ ] **ETW DNS** — DoH-dışı tüm sorguların tam geçmişi (admin).
 - [ ] **GPU sayacı yerelleştirme çözümü** — İngilizce sayaç adını registry'den eşle.

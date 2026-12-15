@@ -10,11 +10,14 @@
 # ============================================================================
 [CmdletBinding()]
 param(
-    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','Keylog','Lolbin','Driver','Monitor','All')]
+    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','Keylog','Lolbin','Driver','Monitor','Allow','Allowlist','All')]
     [string]$Module = 'All',
     [switch]$SaveBaseline,       # kalicilik: temiz referans al/guncelle
     [int]$MonitorInterval = 300, # monitor: donguler arasi saniye (varsayilan 5 dk)
     [int]$MonitorCycles   = 0,   # monitor: kac dongu (0 = sonsuz, Ctrl+C ile dur)
+    [string]$AllowId,            # Allow modu: virgulle ayrilmis bulgu ID'leri (interaktif degilse)
+    [string]$UnAllow,            # Allowlist modu: cikarilacak ID'ler (virgulle)
+    [string]$Reason = '',        # Allow kaydina not: neden guvenli
     [double]$StagingMinMB = 20,  # staging: bu MB ustu arsiv aday
     [double]$StagingRecentHours = 24,  # staging: son bu kadar saatte olusanlar
     [int]$BeaconSamples  = 20,   # beacon: kac ornek
@@ -36,7 +39,7 @@ $root = $PSScriptRoot
 . (Join-Path $root 'modules\Core.ps1')   # cekirdek sart; yuklenemezse zaten biter
 
 $script:ModuleLoad = @{}
-foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Keylog','Mod-Lolbin','Mod-Driver','Mod-Report','Mod-Monitor')) {
+foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Keylog','Mod-Lolbin','Mod-Driver','Mod-Allowlist','Mod-Report','Mod-Monitor')) {
     try { . (Join-Path $root "modules\$mf.ps1"); $script:ModuleLoad[$mf] = $true }
     catch { $script:ModuleLoad[$mf] = $false; Write-Host ("[!] Modul yuklenemedi: $mf  ({0})" -f $_.Exception.Message) -ForegroundColor Red }
 }
@@ -57,6 +60,77 @@ if ($Module -eq 'Monitor') {
         -VolumeSamples $VolumeSamples -VolumeThresholdMB $VolumeThresholdMB `
         -MiningSamples $MiningSamples -MiningCpuThreshold $MiningCpuThreshold `
         -StagingMinMB $StagingMinMB -StagingRecentHours $StagingRecentHours
+    return
+}
+
+# --- Allow: bulgulari ID ile GUVENLI ilan et -----------------------------
+if ($Module -eq 'Allow') {
+    if (-not (Test-ModuleLoaded 'Mod-Allowlist') -or -not (Test-ModuleLoaded 'Mod-Monitor')) {
+        Write-Host "[!] Allow modu icin Mod-Allowlist ve Mod-Monitor gerekli." -ForegroundColor Red; return
+    }
+    Write-Host ""
+    Write-Host "[*] Guvenli ilan icin anlik tarama yapiliyor..." -ForegroundColor Yellow
+    $found = @(Get-MonitorCycleFindings)
+    $al = @(Get-Allowlist)
+    $allowedSet = Get-AllowedIdSet -Entries $al
+    $sevColor = @{ 'Critical'='Red'; 'High'='Red'; 'Medium'='Yellow'; 'Low'='Gray'; 'Info'='DarkGray' }
+    $byId = @{}
+    Write-Host ""
+    Write-Host ("=== BULGULAR (ID ile) - toplam {0} ===" -f $found.Count) -ForegroundColor Cyan
+    foreach ($f in ($found | Sort-Object Weight -Descending)) {
+        $fid = Get-FindingId $f
+        $byId[$fid] = $f
+        $tag = if ($allowedSet.Contains($fid)) { '  [ZATEN GUVENLI]' } else { '' }
+        $col = if ($allowedSet.Contains($fid)) { 'Green' } else { $sevColor[$f.Severity] }
+        Write-Host ("  {0}  [{1,-8}] {2}{3}" -f $fid, $f.Severity, $f.Title, $tag) -ForegroundColor $col
+    }
+    Write-Host ""
+    $idsInput = $AllowId
+    if ([string]::IsNullOrWhiteSpace($idsInput)) {
+        $idsInput = Read-Host "Guvenli ilan edilecek ID(ler) (virgulle; bos=iptal)"
+    }
+    $chosen = @($idsInput -split '[,\s]+' | Where-Object { $_ })
+    if ($chosen.Count -eq 0) { Write-Host "Degisiklik yok." -ForegroundColor DarkGray; return }
+    $entries = New-Object System.Collections.Generic.List[object]
+    foreach ($e in $al) { $entries.Add($e) }
+    $added = 0
+    foreach ($cid in $chosen) {
+        if ($allowedSet.Contains($cid)) { Write-Host ("  zaten guvenli: {0}" -f $cid) -ForegroundColor DarkGray; continue }
+        if (-not $byId.ContainsKey($cid)) { Write-Host ("  ID bulunamadi: {0}" -f $cid) -ForegroundColor DarkYellow; continue }
+        $f = $byId[$cid]
+        $entries.Add([pscustomobject]@{
+            id     = $cid
+            key    = ('{0}|{1}|{2}' -f $f.Module, $f.Title, $f.Entity)
+            reason = $Reason
+            time   = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+        })
+        [void]$allowedSet.Add($cid); $added++
+        Write-Host ("  GUVENLI ilan edildi: {0}  {1}" -f $cid, $f.Title) -ForegroundColor Green
+    }
+    if ($added -gt 0) { Save-Allowlist -Entries $entries.ToArray() }
+    Write-Host ("[+] {0} bulgu allowlist'e eklendi. Dosya: {1}" -f $added, (Get-AllowlistPath)) -ForegroundColor Green
+    return
+}
+
+# --- Allowlist: mevcut girdileri listele / cikar -------------------------
+if ($Module -eq 'Allowlist') {
+    if (-not (Test-ModuleLoaded 'Mod-Allowlist')) { Write-Host "[!] Allowlist modulu yuklenemedi." -ForegroundColor Red; return }
+    $al = @(Get-Allowlist)
+    if (-not [string]::IsNullOrWhiteSpace($UnAllow)) {
+        $rm = @($UnAllow -split '[,\s]+' | Where-Object { $_ })
+        $kept = @($al | Where-Object { $rm -notcontains [string]$_.id })
+        Save-Allowlist -Entries $kept
+        Write-Host ("[+] {0} girdi cikarildi. Kalan: {1}" -f ($al.Count - $kept.Count), $kept.Count) -ForegroundColor Green
+        return
+    }
+    Write-Host ("=== ALLOWLIST ({0} girdi) ===" -f $al.Count) -ForegroundColor Cyan
+    foreach ($e in $al) {
+        Write-Host ("  {0}  {1}" -f $e.id, $e.key) -ForegroundColor Green
+        $r = ''; if ($e.PSObject.Properties.Name -contains 'reason') { $r = [string]$e.reason }
+        $t = ''; if ($e.PSObject.Properties.Name -contains 'time')   { $t = [string]$e.time }
+        if ($r -or $t) { Write-Host ("        neden: {0}  ({1})" -f $r, $t) -ForegroundColor DarkGray }
+    }
+    if ($al.Count -eq 0) { Write-Host "  (bos)" -ForegroundColor DarkGray }
     return
 }
 
@@ -226,25 +300,48 @@ elseif ($Module -eq 'All') {
     Write-Host "[i] Modul 3 (Beaconing) zaman-tabanli; ayri calistir:  -Module Beacon" -ForegroundColor DarkYellow
 }
 
+# --- Allowlist: aktif / GUVENLI ayrimi ------------------------------------
+# Guvenli ilan edilen bulgular ayri bir yesil bolumde gosterilir; risk skoruna
+# ve rapora SADECE aktif bulgular girer. Her bulgunun ID'si de basilir ki
+# kullanici terminalden "-Module Allow -AllowId <id>" ile guvenli ilan edebilsin.
+$hasAllow = Test-ModuleLoaded 'Mod-Allowlist'
+$allArr = $all.ToArray()
+$activeFindings  = $allArr
+$allowedFindings = @()
+if ($hasAllow) {
+    $__split = Split-FindingsByAllow -Findings $allArr -AllowedIds (Get-AllowedIdSet -Entries (Get-Allowlist))
+    $activeFindings  = @($__split.Active)
+    $allowedFindings = @($__split.Allowed)
+}
+
 # --- Rapor ----------------------------------------------------------------
 Write-Host ""
-Write-Host ("=== BULGULAR  (toplam {0}) ===" -f $all.Count) -ForegroundColor Cyan
+Write-Host ("=== BULGULAR  (aktif {0}, guvenli {1}) ===" -f $activeFindings.Count, $allowedFindings.Count) -ForegroundColor Cyan
 
-if ($all.Count -eq 0) {
-    Write-Host "Bu modulde supheli bulgu yok. (Temiz gorunuyor ya da bu modulun yakalayacagi bir sey yok.)" -ForegroundColor Green
+$sevColor = @{ 'Critical'='Red'; 'High'='Red'; 'Medium'='Yellow'; 'Low'='Gray'; 'Info'='DarkGray' }
+if ($activeFindings.Count -eq 0) {
+    Write-Host "Aktif supheli bulgu yok. (Temiz gorunuyor ya da guvenli ilan edilmis.)" -ForegroundColor Green
 }
 else {
-    $sevColor = @{ 'Critical'='Red'; 'High'='Red'; 'Medium'='Yellow'; 'Low'='Gray'; 'Info'='DarkGray' }
-    foreach ($f in ($all | Sort-Object Weight -Descending)) {
-        Write-Host ("[{0,-8}] {1}" -f $f.Severity, $f.Title) -ForegroundColor $sevColor[$f.Severity]
+    foreach ($f in ($activeFindings | Sort-Object Weight -Descending)) {
+        $idp = if ($hasAllow) { (Get-FindingId $f) + '  ' } else { '' }
+        Write-Host ("[{0,-8}] {1}{2}" -f $f.Severity, $idp, $f.Title) -ForegroundColor $sevColor[$f.Severity]
         if ($f.Detail) { Write-Host ("           -> {0}" -f $f.Detail) -ForegroundColor DarkGray }
     }
+}
+if ($allowedFindings.Count -gt 0) {
+    Write-Host ""
+    Write-Host ("--- GUVENLI (allowlist, {0}) ---" -f $allowedFindings.Count) -ForegroundColor Green
+    foreach ($f in ($allowedFindings | Sort-Object Weight -Descending)) {
+        Write-Host ("[GUVENLI] {0}  {1}" -f (Get-FindingId $f), $f.Title) -ForegroundColor Green
+    }
+    Write-Host "  (guvenli ilan edildi; risk skoruna girmez. Cikar: -Module Allowlist -UnAllow <id>)" -ForegroundColor DarkGray
 }
 Write-Host ""
 
 # --- Modul 10: Risk puanlama + rapor --------------------------------------
 if (Test-ModuleLoaded 'Mod-Report') {
-    $scores = Get-RiskScores -Findings $all
+    $scores = Get-RiskScores -Findings $activeFindings
     $bandColor = @{ 'Kritik'='Red'; 'Yuksek'='Red'; 'Orta'='Yellow'; 'Dusuk'='Gray'; 'Temiz'='Green' }
     $bc = $bandColor[$scores.Band]; if (-not $bc) { $bc = 'Cyan' }
     Write-Host ("=== RISK: {0}/100  -  {1} ===" -f $scores.Overall, $scores.Band) -ForegroundColor $bc
@@ -255,7 +352,7 @@ if (Test-ModuleLoaded 'Mod-Report') {
 
     if ($Report) {
         if ([string]::IsNullOrWhiteSpace($OutDir)) { $OutDir = Join-Path $root 'reports' }
-        $paths = Export-Report -Findings $all -Scores $scores -OutDir $OutDir
+        $paths = Export-Report -Findings $activeFindings -Scores $scores -OutDir $OutDir
         Write-Host ""
         Write-Host ("[+] Rapor yazildi:") -ForegroundColor Green
         Write-Host ("    HTML: {0}" -f $paths.Html) -ForegroundColor DarkGray

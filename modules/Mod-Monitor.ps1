@@ -142,6 +142,12 @@ function Invoke-MonitorModule {
                 -MiningSamples $MiningSamples -MiningCpuThreshold $MiningCpuThreshold `
                 -StagingMinMB $StagingMinMB -StagingRecentHours $StagingRecentHours)
 
+            # Guvenli ilan edilenler (allowlist) alarm vermez ve riske girmez.
+            if (Get-Command Split-FindingsByAllow -ErrorAction SilentlyContinue) {
+                $__sp = Split-FindingsByAllow -Findings $findings -AllowedIds (Get-AllowedIdSet -Entries (Get-Allowlist))
+                $findings = @($__sp.Active)
+            }
+
             $riskTxt = ''
             if (Get-Command Get-RiskScores -ErrorAction SilentlyContinue) {
                 $sc = Get-RiskScores -Findings $findings
