@@ -68,12 +68,44 @@ function Get-LoadedModuleInventory {
 # $Inventory: @{ Pid; ProcName; ModulePath; ModuleName; UserWritable; TrustLevel; SigStatus; IsKeyloggerName }
 function Invoke-KeylogAnalysis {
     [CmdletBinding()]
-    param([object[]]$Inventory)
+    param(
+        [object[]]$Inventory,
+        [int]$HookPrevalenceThreshold = 3   # ayni imzasiz modul kac surece yuklu olursa "global hook"
+    )
 
     $findings = New-Object System.Collections.Generic.List[object]
     if ($null -eq $Inventory) { return $findings }
     $seen = New-Object System.Collections.Generic.HashSet[string]
 
+    # --- 1) GLOBAL HOOK YAYGINLIGI --------------------------------------------
+    # SetWindowsHookEx ile kurulan global klavye hook'u, Windows tarafindan TUM
+    # GUI sureclerine enjekte edilir. Bu yuzden AYNI imzasiz & kullanici-yazilabilir
+    # modulun cok sayida FARKLI surece yuklu olmasi, tek bir surecteki enjeksiyondan
+    # cok daha guclu bir keylogger/hook gostergesidir. Imzali yayginlik (Defender'in
+    # AMSI DLL'i gibi) toplayici tarafindan degil, burada TrustLevel ile elenir.
+    $byModule = @{}   # modulePath -> farkli PID kumesi (sadece imzasiz + yazilabilir)
+    foreach ($m in $Inventory) {
+        if ($m.UserWritable -and $m.TrustLevel -eq 'Untrusted') {
+            if (-not $byModule.ContainsKey($m.ModulePath)) { $byModule[$m.ModulePath] = New-Object System.Collections.Generic.HashSet[int] }
+            [void]$byModule[$m.ModulePath].Add([int]$m.Pid)
+        }
+    }
+    $hookModules = New-Object System.Collections.Generic.HashSet[string]
+    foreach ($mp in $byModule.Keys) {
+        $count = $byModule[$mp].Count
+        if ($count -ge $HookPrevalenceThreshold) {
+            [void]$hookModules.Add($mp)
+            $pidList = (($byModule[$mp] | Sort-Object | Select-Object -First 8) -join ', ')
+            $findings.Add((New-Finding -Module 'Keylog' -Severity 'High' `
+                -Title "Olasi global hook (klavye): $(Split-Path $mp -Leaf)" `
+                -Detail "Ayni IMZASIZ modul $count farkli surece yuklu: $mp. SetWindowsHookEx ile kurulan global klavye hook'u tum GUI sureclerine enjekte olur - bu kalip guclu keylogger gostergesidir. PID'ler: $pidList" `
+                -Entity "MODULE $mp" `
+                -Evidence @{ Module=$mp; ProcessCount=$count; Pids=$pidList } `
+                -Mitre @('T1056.001','T1055')))
+        }
+    }
+
+    # --- 2) Kalan tekil satirlar ----------------------------------------------
     foreach ($m in $Inventory) {
         $key = '{0}|{1}' -f $m.Pid, $m.ModulePath
         if (-not $seen.Add($key)) { continue }
@@ -86,10 +118,11 @@ function Invoke-KeylogAnalysis {
                 -Evidence @{ PID=$m.Pid; Module=$m.ModulePath; SigStatus=$m.SigStatus } `
                 -Mitre @('T1056.001')))
         }
-        elseif ($m.UserWritable -and $m.TrustLevel -eq 'Untrusted') {
+        elseif ($m.UserWritable -and $m.TrustLevel -eq 'Untrusted' -and -not $hookModules.Contains($m.ModulePath)) {
             # Yalnizca IMZASIZ + kullanici-yazilabilir modul = gercek enjeksiyon sinyali.
-            # Imzali DLL'lerin AppData/ProgramData'dan yuklenmesi moderni uygulamalarda
+            # Imzali DLL'lerin AppData/ProgramData'dan yuklenmesi modern uygulamalarda
             # (Edge, Defender platformu, Spotify, Opera...) NORMALDIR; onlar suclanmaz.
+            # Global-hook olarak raporlanan moduller burada tekrar edilmez.
             $findings.Add((New-Finding -Module 'Keylog' -Severity 'High' `
                 -Title "Olasi DLL enjeksiyonu (imzasiz): $($m.ProcName)" `
                 -Detail "Kullanici-yazilabilir yoldan IMZASIZ modul yuklu: $($m.ModulePath) (imza: $($m.SigStatus)). Kod enjeksiyonu / keylogger gostergesi." `

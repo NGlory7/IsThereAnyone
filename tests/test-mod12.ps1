@@ -41,4 +41,30 @@ Check '5 dedup -> 1 bulgu' ($r5.Count -eq 1)
 $r6 = @(Invoke-KeylogAnalysis -Inventory @())
 Check '6 bos envanter -> 0' ($r6.Count -eq 0)
 
+# 7) Global hook yayginligi: ayni imzasiz modul 3 farkli surece yuklu -> TEK bulgu
+$hookMod = 'C:\Users\x\AppData\Roaming\hook.dll'
+$r7 = @(Invoke-KeylogAnalysis -Inventory @(
+    (M 500 'a' $hookMod $true 'Untrusted' $false),
+    (M 501 'b' $hookMod $true 'Untrusted' $false),
+    (M 502 'c' $hookMod $true 'Untrusted' $false)
+))
+Check '7 global hook (3 surec) -> 1 bulgu' ($r7.Count -eq 1)
+Check '7b baslik global hook iceriyor' ($r7[0].Title -like '*global hook*')
+
+# 8) Esik alti (2 surec) -> tekil enjeksiyon bulgulari (global hook degil)
+$r8 = @(Invoke-KeylogAnalysis -Inventory @(
+    (M 600 'a' 'C:\Users\x\AppData\Roaming\two.dll' $true 'Untrusted' $false),
+    (M 601 'b' 'C:\Users\x\AppData\Roaming\two.dll' $true 'Untrusted' $false)
+))
+Check '8 esik alti (2 surec) -> 2 tekil bulgu' ($r8.Count -eq 2 -and $r8[0].Title -like '*enjeksiyon*')
+
+# 9) Global hook + ayri tekil enjeksiyon -> 2 bulgu (1 hook + 1 tekil)
+$r9 = @(Invoke-KeylogAnalysis -Inventory @(
+    (M 700 'a' $hookMod $true 'Untrusted' $false),
+    (M 701 'b' $hookMod $true 'Untrusted' $false),
+    (M 702 'c' $hookMod $true 'Untrusted' $false),
+    (M 710 'z' 'C:\Users\x\AppData\Local\Temp\solo.dll' $true 'Untrusted' $false)
+))
+Check '9 hook + tekil -> 2 bulgu' ($r9.Count -eq 2)
+
 Write-Host ("SONUC: {0} gecti, {1} kaldi" -f $pass,$fail) -ForegroundColor Cyan

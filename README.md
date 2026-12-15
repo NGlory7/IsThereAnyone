@@ -30,7 +30,7 @@ savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri akta
 | 9 | **DNS** | DNS tunneling: tek domaine fan-out + alt-alan **Shannon entropisi** | Önbellek |
 | 10 | **Report** | Varlık başına **risk skoru** + renk-kodlu HTML & makine-okunur JSON rapor | — |
 | 11 | **Monitor** | Sürekli izleme: modülleri periyodik çalıştırır, **sadece yeni/artan bulgu** için alarm verir (konsol + `reports\monitor.log`) | Döngü |
-| 12 | **Keylog** | Olası keylogger / **kod enjeksiyonu**: süreçlere kullanıcı-yazılabilir yoldan yüklü **imzasız** DLL + bilinen keylogger imzası | Anlık |
+| 12 | **Keylog** | Olası keylogger / **kod enjeksiyonu**: **çapraz-süreç hook-DLL yaygınlığı** (aynı imzasız modül çok sayıda sürece yüklü = global hook), tekil imzasız DLL + bilinen keylogger imzası | Anlık |
 | 13 | **Lolbin** | **LOLBin / şüpheli komut satırı**: `certutil -urlcache`, `powershell -enc`, `mshta javascript:`, `regsvr32 scrobj.dll`, IEX/DownloadString… | Anlık |
 
 Her bulgu MITRE ATT&CK tekniğiyle etiketlenir ve `Info/Low/Medium/High/Critical`
@@ -130,9 +130,10 @@ Her modül neyi yakalayamadığını da söyler:
   bunlar "güvensiz" diye suçlanmaz, "incelenemedi" etiketlenir.
 - **Keylog** gerçek global hook (`SetWindowsHookEx`) sayımını *yapamaz* — bu,
   çekirdek/sürücü seviyesi erişim ister. Bunun yerine native olarak görülebilen
-  **yüklenebilir göstergeleri** yüzeye çıkarır: kullanıcı-yazılabilir yoldan
-  **imzasız** DLL yüklenmesi (enjeksiyon) ve bilinen keylogger adı. İmzalı DLL'ler
-  suçlanmaz; tam kapsam için admin.
+  **yüklenebilir göstergeleri** yüzeye çıkarır: aynı **imzasız** modülün çok sayıda
+  sürece yüklü olması (global hook kalıbı — en güçlü native sinyal), tekil imzasız
+  DLL yüklenmesi (enjeksiyon) ve bilinen keylogger adı. İmzalı DLL'ler suçlanmaz;
+  tam kapsam için admin (korumalı süreçlerin modülleri de okunur).
 
 ---
 
