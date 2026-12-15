@@ -10,7 +10,7 @@
 # ============================================================================
 [CmdletBinding()]
 param(
-    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','Keylog','Lolbin','Monitor','All')]
+    [ValidateSet('Process','Network','Volume','Signature','Mining','Persistence','Staging','Dns','Beacon','Keylog','Lolbin','Driver','Monitor','All')]
     [string]$Module = 'All',
     [switch]$SaveBaseline,       # kalicilik: temiz referans al/guncelle
     [int]$MonitorInterval = 300, # monitor: donguler arasi saniye (varsayilan 5 dk)
@@ -36,7 +36,7 @@ $root = $PSScriptRoot
 . (Join-Path $root 'modules\Core.ps1')   # cekirdek sart; yuklenemezse zaten biter
 
 $script:ModuleLoad = @{}
-foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Keylog','Mod-Lolbin','Mod-Report','Mod-Monitor')) {
+foreach ($mf in @('Mod-Process','Mod-Network','Mod-Beacon','Mod-Volume','Mod-Signatures','Mod-Mining','Mod-Persistence','Mod-Staging','Mod-Dns','Mod-Keylog','Mod-Lolbin','Mod-Driver','Mod-Report','Mod-Monitor')) {
     try { . (Join-Path $root "modules\$mf.ps1"); $script:ModuleLoad[$mf] = $true }
     catch { $script:ModuleLoad[$mf] = $false; Write-Host ("[!] Modul yuklenemedi: $mf  ({0})" -f $_.Exception.Message) -ForegroundColor Red }
 }
@@ -196,6 +196,18 @@ if ($Module -eq 'Lolbin' -or $Module -eq 'All') {
         $f = @(Invoke-LolbinModule)
         foreach ($x in $f) { $all.Add($x) }
         Write-Host ("    Taranan bulgu: {0}" -f $f.Count) -ForegroundColor DarkGray
+    } else {
+        Write-Host "    (modul yuklenemedi)" -ForegroundColor Red
+    }
+}
+
+if ($Module -eq 'Driver' -or $Module -eq 'All') {
+    Write-Host ""
+    Write-Host "[*] Modul 14 - Imzasiz / supheli kernel surucusu..." -ForegroundColor Yellow
+    if (Test-ModuleLoaded 'Mod-Driver') {
+        $f = @(Invoke-DriverModule)
+        foreach ($x in $f) { $all.Add($x) }
+        Write-Host ("    Taranan bulgu: {0}  (not: HVCI/DSE ile imzasiz surucu normalde yuklenemez; BYOVD kismi)" -f $f.Count) -ForegroundColor DarkGray
     } else {
         Write-Host "    (modul yuklenemedi)" -ForegroundColor Red
     }

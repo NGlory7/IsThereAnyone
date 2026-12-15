@@ -28,6 +28,8 @@ function Get-LoadedModuleInventory {
     foreach ($p in $procs) {
         $pname = ''
         try { $pname = [string]$p.ProcessName } catch { continue }
+        $pexe = ''
+        try { $pexe = [string]$p.Path } catch { $pexe = '' }   # surecin kendi exe yolu
         $mods = $null
         try { $mods = $p.Modules } catch { $mods = $null }   # erisim reddi -> incelenemedi
         if ($null -eq $mods) { continue }
@@ -52,6 +54,7 @@ function Get-LoadedModuleInventory {
             $out.Add([pscustomobject]@{
                 Pid             = [int]$p.Id
                 ProcName        = $pname
+                ProcExe         = $pexe
                 ModulePath      = $mpath
                 ModuleName      = $mnameLower
                 UserWritable    = $uw
@@ -77,18 +80,33 @@ function Invoke-KeylogAnalysis {
     if ($null -eq $Inventory) { return $findings }
     $seen = New-Object System.Collections.Generic.HashSet[string]
 
-    # --- 1) GLOBAL HOOK YAYGINLIGI --------------------------------------------
-    # SetWindowsHookEx ile kurulan global klavye hook'u, Windows tarafindan TUM
-    # GUI sureclerine enjekte edilir. Bu yuzden AYNI imzasiz & kullanici-yazilabilir
-    # modulun cok sayida FARKLI surece yuklu olmasi, tek bir surecteki enjeksiyondan
-    # cok daha guclu bir keylogger/hook gostergesidir. Imzali yayginlik (Defender'in
-    # AMSI DLL'i gibi) toplayici tarafindan degil, burada TrustLevel ile elenir.
-    $byModule = @{}   # modulePath -> farkli PID kumesi (sadece imzasiz + yazilabilir)
+    # --- Enjeksiyon/hook ADAYLARI -------------------------------------------
+    # Bir modul ancak su durumda enjeksiyon/hook sinyalidir:
+    #   IMZASIZ (Untrusted) + kullanici-yazilabilir + .dll + YABANCI
+    # YABANCI = modul, onu yukleyen surecin KENDI exe klasorunun DISINDAN geliyor.
+    # Bu "yabanci" sarti kritiktir: Electron/oyun gibi uygulamalar KENDI klasorlerindeki
+    # (cogu imzasiz) dll'lerini kendi (cok sayida) surecine yukler; bu enjeksiyon
+    # DEGILDIR ve onu "global hook" sanmak buyuk bir yanlis pozitiftir. Gercek enjeksiyon,
+    # YABANCI bir konumdan (orn. Temp) hedef surece dusen dll'dir.
+    $elig = New-Object System.Collections.Generic.List[object]
     foreach ($m in $Inventory) {
-        if ($m.UserWritable -and $m.TrustLevel -eq 'Untrusted') {
-            if (-not $byModule.ContainsKey($m.ModulePath)) { $byModule[$m.ModulePath] = New-Object System.Collections.Generic.HashSet[int] }
-            [void]$byModule[$m.ModulePath].Add([int]$m.Pid)
-        }
+        if (-not ($m.UserWritable -and $m.TrustLevel -eq 'Untrusted')) { continue }
+        $mp = [string]$m.ModulePath
+        if (-not $mp.ToLowerInvariant().EndsWith('.dll')) { continue }   # hook bir DLL'dir
+        $modDir = ''; try { $modDir = ([string](Split-Path $mp -Parent)).ToLowerInvariant() } catch { $modDir = '' }
+        $procDir = ''
+        $pe = [string]$m.ProcExe
+        if (-not [string]::IsNullOrWhiteSpace($pe)) { try { $procDir = ([string](Split-Path $pe -Parent)).ToLowerInvariant() } catch { $procDir = '' } }
+        if ($modDir -eq '' -or $procDir -eq '') { continue }   # belirleyemiyorsak SUCLAMAYIZ
+        if ($modDir -eq $procDir) { continue }                 # kendi klasorundeki dll = enjeksiyon degil
+        $elig.Add($m)
+    }
+
+    # 1) Global hook yayginligi: ayni YABANCI imzasiz dll >= esik farkli surecte.
+    $byModule = @{}
+    foreach ($m in $elig) {
+        if (-not $byModule.ContainsKey($m.ModulePath)) { $byModule[$m.ModulePath] = New-Object System.Collections.Generic.HashSet[int] }
+        [void]$byModule[$m.ModulePath].Add([int]$m.Pid)
     }
     $hookModules = New-Object System.Collections.Generic.HashSet[string]
     foreach ($mp in $byModule.Keys) {
@@ -98,38 +116,37 @@ function Invoke-KeylogAnalysis {
             $pidList = (($byModule[$mp] | Sort-Object | Select-Object -First 8) -join ', ')
             $findings.Add((New-Finding -Module 'Keylog' -Severity 'High' `
                 -Title "Olasi global hook (klavye): $(Split-Path $mp -Leaf)" `
-                -Detail "Ayni IMZASIZ modul $count farkli surece yuklu: $mp. SetWindowsHookEx ile kurulan global klavye hook'u tum GUI sureclerine enjekte olur - bu kalip guclu keylogger gostergesidir. PID'ler: $pidList" `
+                -Detail "Ayni IMZASIZ & YABANCI modul $count farkli surece yuklu: $mp. SetWindowsHookEx ile kurulan global klavye hook'u tum GUI sureclerine enjekte olur - bu kalip guclu keylogger gostergesidir. PID'ler: $pidList" `
                 -Entity "MODULE $mp" `
                 -Evidence @{ Module=$mp; ProcessCount=$count; Pids=$pidList } `
                 -Mitre @('T1056.001','T1055')))
         }
     }
 
-    # --- 2) Kalan tekil satirlar ----------------------------------------------
+    # 2) Bilinen keylogger adi (konumdan bagimsiz, her zaman).
     foreach ($m in $Inventory) {
+        if (-not $m.IsKeyloggerName) { continue }
         $key = '{0}|{1}' -f $m.Pid, $m.ModulePath
         if (-not $seen.Add($key)) { continue }
+        $findings.Add((New-Finding -Module 'Keylog' -Severity 'High' `
+            -Title "Bilinen keylogger imzasi: $($m.ProcName)" `
+            -Detail "Surec/modul adi bilinen keylogger imzasiyla eslesiyor. Modul: $($m.ModulePath) (imza: $($m.SigStatus))." `
+            -Entity "PID $($m.Pid) $($m.ProcName)" `
+            -Evidence @{ PID=$m.Pid; Module=$m.ModulePath; SigStatus=$m.SigStatus } `
+            -Mitre @('T1056.001')))
+    }
 
-        if ($m.IsKeyloggerName) {
-            $findings.Add((New-Finding -Module 'Keylog' -Severity 'High' `
-                -Title "Bilinen keylogger imzasi: $($m.ProcName)" `
-                -Detail "Surec/modul adi bilinen keylogger imzasiyla eslesiyor. Modul: $($m.ModulePath) (imza: $($m.SigStatus))." `
-                -Entity "PID $($m.Pid) $($m.ProcName)" `
-                -Evidence @{ PID=$m.Pid; Module=$m.ModulePath; SigStatus=$m.SigStatus } `
-                -Mitre @('T1056.001')))
-        }
-        elseif ($m.UserWritable -and $m.TrustLevel -eq 'Untrusted' -and -not $hookModules.Contains($m.ModulePath)) {
-            # Yalnizca IMZASIZ + kullanici-yazilabilir modul = gercek enjeksiyon sinyali.
-            # Imzali DLL'lerin AppData/ProgramData'dan yuklenmesi modern uygulamalarda
-            # (Edge, Defender platformu, Spotify, Opera...) NORMALDIR; onlar suclanmaz.
-            # Global-hook olarak raporlanan moduller burada tekrar edilmez.
-            $findings.Add((New-Finding -Module 'Keylog' -Severity 'High' `
-                -Title "Olasi DLL enjeksiyonu (imzasiz): $($m.ProcName)" `
-                -Detail "Kullanici-yazilabilir yoldan IMZASIZ modul yuklu: $($m.ModulePath) (imza: $($m.SigStatus)). Kod enjeksiyonu / keylogger gostergesi." `
-                -Entity "PID $($m.Pid) $($m.ProcName)" `
-                -Evidence @{ PID=$m.Pid; Module=$m.ModulePath; SigStatus=$m.SigStatus } `
-                -Mitre @('T1055','T1056.001')))
-        }
+    # 3) Tekil enjeksiyon (aday ama global-hook olarak raporlanmamis).
+    foreach ($m in $elig) {
+        if ($hookModules.Contains($m.ModulePath)) { continue }
+        $key = '{0}|{1}' -f $m.Pid, $m.ModulePath
+        if (-not $seen.Add($key)) { continue }   # keylogger-adi olarak zaten raporlandiysa atla
+        $findings.Add((New-Finding -Module 'Keylog' -Severity 'High' `
+            -Title "Olasi DLL enjeksiyonu (imzasiz): $($m.ProcName)" `
+            -Detail "YABANCI, kullanici-yazilabilir yoldan IMZASIZ dll yuklu: $($m.ModulePath) (imza: $($m.SigStatus)). Kod enjeksiyonu / keylogger gostergesi." `
+            -Entity "PID $($m.Pid) $($m.ProcName)" `
+            -Evidence @{ PID=$m.Pid; Module=$m.ModulePath; SigStatus=$m.SigStatus } `
+            -Mitre @('T1055','T1056.001')))
     }
     return $findings
 }

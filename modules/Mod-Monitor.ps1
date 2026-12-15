@@ -99,6 +99,9 @@ function Get-MonitorCycleFindings {
     if (Get-Command Invoke-LolbinModule -ErrorAction SilentlyContinue) {
         foreach ($x in @(Invoke-LolbinModule 6>$null)) { if ($x) { $out.Add($x) } }
     }
+    if (Get-Command Invoke-DriverModule -ErrorAction SilentlyContinue) {
+        foreach ($x in @(Invoke-DriverModule 6>$null)) { if ($x) { $out.Add($x) } }
+    }
     return $out.ToArray()
 }
 

@@ -7,8 +7,8 @@ $det = Split-Path $PSScriptRoot -Parent
 $pass=0; $fail=0
 function Check($name,$cond){ if($cond){$script:pass++;Write-Host "[GECTI] $name" -ForegroundColor Green}else{$script:fail++;Write-Host "[KALDI] $name" -ForegroundColor Red} }
 
-function M($procId,$proc,$path,$uw,$trust,$keylog){
-    [pscustomobject]@{ Pid=$procId; ProcName=$proc; ModulePath=$path; ModuleName=(Split-Path $path -Leaf).ToLowerInvariant(); UserWritable=$uw; TrustLevel=$trust; SigStatus='Test'; IsKeyloggerName=$keylog }
+function M($procId,$proc,$path,$uw,$trust,$keylog,$procExe='C:\Program Files\Host\host.exe'){
+    [pscustomobject]@{ Pid=$procId; ProcName=$proc; ProcExe=$procExe; ModulePath=$path; ModuleName=(Split-Path $path -Leaf).ToLowerInvariant(); UserWritable=$uw; TrustLevel=$trust; SigStatus='Test'; IsKeyloggerName=$keylog }
 }
 
 # 1) Bilinen keylogger adi -> High
@@ -66,5 +66,21 @@ $r9 = @(Invoke-KeylogAnalysis -Inventory @(
     (M 710 'z' 'C:\Users\x\AppData\Local\Temp\solo.dll' $true 'Untrusted' $false)
 ))
 Check '9 hook + tekil -> 2 bulgu' ($r9.Count -eq 2)
+
+# 10) Uygulamanin KENDI klasorundeki dll'i (ayni dizin) -> 0 bulgu (Electron FP onlenir)
+$r10 = @(Invoke-KeylogAnalysis -Inventory @(
+    (M 800 'app' 'C:\Users\x\App\own.dll' $true 'Untrusted' $false 'C:\Users\x\App\app.exe'),
+    (M 801 'app' 'C:\Users\x\App\own.dll' $true 'Untrusted' $false 'C:\Users\x\App\app.exe'),
+    (M 802 'app' 'C:\Users\x\App\own.dll' $true 'Untrusted' $false 'C:\Users\x\App\app.exe')
+))
+Check '10 kendi klasor dll (ayni dizin) -> 0 bulgu' ($r10.Count -eq 0)
+
+# 11) Imzasiz .EXE modul (dll degil) -> enjeksiyon/hook sayilmaz -> 0 bulgu
+$r11 = @(Invoke-KeylogAnalysis -Inventory @(
+    (M 810 'a' 'C:\Users\x\AppData\app.exe' $true 'Untrusted' $false),
+    (M 811 'b' 'C:\Users\x\AppData\app.exe' $true 'Untrusted' $false),
+    (M 812 'c' 'C:\Users\x\AppData\app.exe' $true 'Untrusted' $false)
+))
+Check '11 .exe modul (dll degil) -> 0 bulgu' ($r11.Count -eq 0)
 
 Write-Host ("SONUC: {0} gecti, {1} kaldi" -f $pass,$fail) -ForegroundColor Cyan

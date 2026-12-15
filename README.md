@@ -32,6 +32,7 @@ savunma amaçlı bir tespit aracı. Tek bir makinede **dışarı aktif veri akta
 | 11 | **Monitor** | Sürekli izleme: modülleri periyodik çalıştırır, **sadece yeni/artan bulgu** için alarm verir (konsol + `reports\monitor.log`) | Döngü |
 | 12 | **Keylog** | Olası keylogger / **kod enjeksiyonu**: **çapraz-süreç hook-DLL yaygınlığı** (aynı imzasız modül çok sayıda sürece yüklü = global hook), tekil imzasız DLL + bilinen keylogger imzası | Anlık |
 | 13 | **Lolbin** | **LOLBin / şüpheli komut satırı**: `certutil -urlcache`, `powershell -enc`, `mshta javascript:`, `regsvr32 scrobj.dll`, IEX/DownloadString… | Anlık |
+| 14 | **Driver** | **İmzasız/şüpheli kernel sürücüsü**: geçersiz imzalı `.sys` (kernel keylogger/rootkit), kullanıcı-yazılabilir yoldan yüklü sürücü (BYOVD) | Anlık |
 
 Her bulgu MITRE ATT&CK tekniğiyle etiketlenir ve `Info/Low/Medium/High/Critical`
 şiddetine göre puanlanır. Modüllerin analiz mantığı `tests/` altında birim-testlidir.
@@ -133,7 +134,13 @@ Her modül neyi yakalayamadığını da söyler:
   **yüklenebilir göstergeleri** yüzeye çıkarır: aynı **imzasız** modülün çok sayıda
   sürece yüklü olması (global hook kalıbı — en güçlü native sinyal), tekil imzasız
   DLL yüklenmesi (enjeksiyon) ve bilinen keylogger adı. İmzalı DLL'ler suçlanmaz;
-  tam kapsam için admin (korumalı süreçlerin modülleri de okunur).
+  tam kapsam için admin (korumalı süreçlerin modülleri de okunur). Enjeksiyon
+  sinyali yalnızca modül, onu yükleyen sürecin **kendi klasörünün dışından** gelen
+  bir `.dll` ise sayılır — Electron vb. uygulamaların kendi bileşenleri FP yapmaz.
+- **Driver** gerçek kernel görünürlüğü veremez: HVCI/DSE açık x64'te imzasız sürücü
+  zaten yüklenemez, gerçek saldırılar çoğu kez **imzalı-ama-zafiyetli** sürücü
+  (BYOVD) kullanır — bunu yalnızca olağandışı konum/imza ile kısmen yakalarız.
+  Çoğu Windows sürücüsü katalog (`.cat`) imzalıdır ve geçerli sayılır (FP değil).
 
 ---
 
